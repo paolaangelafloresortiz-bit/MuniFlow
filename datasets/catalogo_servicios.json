@@ -1,0 +1,50 @@
+[
+  {
+    "servicio":"Licencia comercial",
+    "departamento":"Desarrollo Económico",
+    "plazo":15,
+    "requisitos":5
+  },
+  {
+    "servicio":"Permiso de construcción",
+    "departamento":"Desarrollo Urbano",
+    "plazo":30,
+    "requisitos":7
+  },
+  {
+    "servicio":"Constancia municipal",
+    "departamento":"Administración",
+    "plazo":7,
+    "requisitos":2
+  },
+  {
+    "servicio":"Solicitud de información",
+    "departamento":"Secretaría General",
+    "plazo":10,
+    "requisitos":3
+  },
+  {
+    "servicio":"Reclamo ciudadano",
+    "departamento":"Atención Ciudadana",
+    "plazo":15,
+    "requisitos":3
+  },
+  {
+    "servicio":"Servicio comunitario",
+    "departamento":"Servicios Públicos",
+    "plazo":10,
+    "requisitos":4
+  },
+  {
+    "servicio":"Actualización catastral",
+    "departamento":"Catastro",
+    "plazo":20,
+    "requisitos":5
+  },
+  {
+    "servicio":"Consulta tributaria",
+    "departamento":"Administración Tributaria",
+    "plazo":12,
+    "requisitos":3
+  }
+]
