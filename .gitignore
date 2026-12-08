@@ -1,0 +1,42 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Configuracion privada
+.env
+.env.*
+!.env.example
+
+# Archivos temporales
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+*.tmp
+*.log
+
+# Bases de datos y documentos privados
+instance/
+uploads/
+photos/
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+
+# Editor
+.vscode/
+
+# Distribucion y respaldos
+wheelhouse/
+*.zip
+build/
+dist/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
