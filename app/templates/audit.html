@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Auditoría · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading"><h1>Auditoría</h1><p>Registro de operaciones y decisiones del sistema.</p></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Cuenta</th><th>Operación</th><th>Registro</th></tr></thead><tbody>
+{% for event in events.items %}<tr><td>{{ event.created|localdate }}</td><td>{{ event.actor.full_name if event.actor else 'Sistema o consola' }}</td><td>{{ event.action }}{% if event.note %}<small class="preserve">{{ event.note }}</small>{% endif %}</td><td>
+{% if event.case_id %}<a href="{{ url_for('cases.detail', case_id=event.case_id) }}">Expediente</a>{% elif event.application_id %}<a href="{{ url_for('hiring.application', application_id=event.application_id) }}">Postulación</a>{% else %}·{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">No hay operaciones registradas.</td></tr>{% endfor %}</tbody></table></div>
+<div class="actions">{% if events.has_prev %}<a class="button secondary" href="{{ url_for('admin.audit', page=events.prev_num) }}">Anterior</a>{% endif %}{% if events.has_next %}<a class="button secondary" href="{{ url_for('admin.audit', page=events.next_num) }}">Siguiente</a>{% endif %}</div></section>
+{% endblock %}

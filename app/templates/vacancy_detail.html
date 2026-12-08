@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from 'macros.html' import badge, csrf with context %}
+{% block title %}{{ vacancy.title }} · MuniFlow{% endblock %}
+{% block content %}
+<a class="button quiet compact back" href="{{ url_for('hiring.index') }}">← Convocatorias</a>
+<div class="heading section-head"><div><h1>{{ vacancy.title }}</h1><p>Fecha límite · {{ vacancy.deadline|localdate }}</p></div>{{ badge(vacancy.state) }}</div>
+<section class="panel"><h2>Descripción</h2><p class="preserve">{{ vacancy.description }}</p><h3>Requisitos objetivos</h3>
+<ul>{% for item in vacancy.requirements %}<li>{{ item }}</li>{% endfor %}</ul>
+{% if current_user.role == 'administrador' %}<p>Revisor: {{ vacancy.reviewer.full_name if vacancy.reviewer else 'Pendiente de asignar' }}</p>
+<div class="actions"><a class="button secondary" href="{{ url_for('hiring.edit', vacancy_id=vacancy.id) }}">Editar convocatoria</a>
+{% if vacancy.state != 'Cerrada' %}<form method="post" action="{{ url_for('hiring.state', vacancy_id=vacancy.id) }}">{{ csrf() }}<button name="state" value="{{ 'Publicada' if vacancy.state == 'Borrador' else 'Cerrada' }}">{{ 'Publicar' if vacancy.state == 'Borrador' else 'Cerrar convocatoria' }}</button></form>{% endif %}</div>
+{% endif %}</section>
+{% if current_user.role == 'ciudadano' and not applications and is_open(vacancy) %}
+<section class="panel"><h2>Presenta tu currículo</h2>
+<form method="post" class="inline-form" enctype="multipart/form-data">{{ csrf() }}<label class="field">Currículo PDF de hasta 10 MB<input type="file" name="file" accept=".pdf,application/pdf" required></label><button>Enviar postulación</button></form></section>
+{% else %}<section class="panel"><h2>{{ 'Mi postulación' if current_user.role == 'ciudadano' else 'Postulaciones recibidas' }}</h2>
+<ul class="rows">{% for item in applications %}<li><div><a href="{{ url_for('hiring.application', application_id=item.id) }}">{{ item.citizen.full_name if current_user.role != 'ciudadano' else 'Ver postulación' }}</a><small>{{ item.created|localdate }}</small></div>{{ badge(item.state) }}</li>{% else %}<li class="muted">No hay postulaciones.</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

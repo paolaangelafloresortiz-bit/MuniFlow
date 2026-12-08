@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% from 'macros.html' import field, csrf with context %}
+{% block title %}Mi perfil · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading"><h1>Mi perfil</h1><p>{{ current_user.email }} · DNI {{ current_user.dni }}</p></div>
+<div class="detail-grid">
+<section class="panel"><h2>Datos personales</h2>
+<form method="post" class="stack" enctype="multipart/form-data">{{ form.hidden_tag() }}<input type="hidden" name="action" value="profile">
+<div class="form-grid">{{ field(form.names) }}{{ field(form.surnames) }}{{ field(form.username) }}{{ field(form.phone) }}</div>
+<label class="field">Foto de perfil <small class="muted">JPEG, PNG o WebP · máximo 2 MB</small><input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp"></label>
+<div><button>Guardar perfil</button></div></form></section>
+<section class="panel"><h2>Cambiar contraseña</h2>
+<form method="post" class="stack">{{ csrf() }}{{ password.hidden_tag() }}<input type="hidden" name="action" value="password">
+{{ field(password.current) }}{{ field(password.password) }}<div><button>Actualizar contraseña</button></div></form></section>
+</div>
+{% endblock %}

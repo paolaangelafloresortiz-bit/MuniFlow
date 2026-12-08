@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% from 'macros.html' import badge with context %}
+{% block title %}Convocatorias · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading section-head"><div><h1>Convocatorias</h1><p>{{ 'Consulta convocatorias abiertas y sigue tus postulaciones.' if current_user.role == 'ciudadano' else 'Consulta las convocatorias y revisa las postulaciones.' }}</p></div>{% if current_user.role == 'administrador' %}<a class="button" href="{{ url_for('hiring.edit') }}">Nueva convocatoria</a>{% endif %}</div>
+<section class="panel"><h2>{{ 'Convocatorias abiertas' if current_user.role == 'ciudadano' else 'Convocatorias municipales' }}</h2>
+<ul class="rows">{% for item in vacancies %}<li><div><a href="{{ url_for('hiring.detail', vacancy_id=item.id) }}"><strong>{{ item.title }}</strong></a><small>Fecha límite · {{ item.deadline|localdate }}</small></div>{{ badge('Plazo vencido' if item.state == 'Publicada' and not is_open(item) else item.state) }}</li>
+{% else %}<li class="muted">No hay convocatorias disponibles.</li>{% endfor %}</ul></section>
+<section class="panel"><h2>{{ 'Mis postulaciones' if current_user.role == 'ciudadano' else 'Postulaciones' }}</h2>
+<ul class="rows">{% for item in applications %}<li><div><a href="{{ url_for('hiring.application', application_id=item.id) }}"><strong>{{ item.vacancy.title }}</strong></a><small>{% if current_user.role != 'ciudadano' %}{{ item.citizen.full_name }} · {% endif %}{{ item.created|localdate }}</small></div>{{ badge(item.state) }}</li>
+{% else %}<li class="muted">Aún no hay postulaciones.</li>{% endfor %}</ul></section>
+{% endblock %}

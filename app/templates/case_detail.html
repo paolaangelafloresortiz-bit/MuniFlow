@@ -1,0 +1,77 @@
+{% extends 'base.html' %}{% from 'macros.html' import badge, csrf, history as event_history, pdf_link with context %}
+{% block title %}{{ case.code }} · MuniFlow{% endblock %}
+{% block content %}
+{% set staff = current_user.role != 'ciudadano' %}
+{% set action_url = url_for('cases.action', case_id=case.id) %}
+<a class="button quiet compact back" href="{{ url_for('cases.board') }}">← Expedientes</a>
+<div class="heading section-head"><div><p class="eyebrow">{{ case.code }}</p><h1>{{ case.subject }}</h1><p>{{ case.service.name }} · {{ case.area.name }}</p></div>
+<div class="actions">{{ badge(case.state) }}{{ pdf_link(url_for('cases.summary', case_id=case.id), 'Resumen PDF', 'secondary') }}</div></div>
+<div class="detail-grid">
+<section class="panel"><h2>Detalle de la solicitud</h2><p class="preserve">{{ case.description }}</p>
+<dl class="facts"><div><dt>Solicitante</dt><dd>{{ case.citizen.full_name }}</dd></div><div><dt>Registro</dt><dd>{{ case.created|localdate }}</dd></div>
+<div><dt>Plazo de referencia</dt><dd>{{ case.days }} días · {{ case.due|localdate }}</dd></div><div><dt>Requisitos</dt><dd>{{ case.requirements }}</dd></div>
+<div><dt>Requisitos con PDF</dt><dd>{{ distinct_documents }}</dd></div>
+<div><dt>Complejidad</dt><dd>{{ case.complexity }}</dd></div><div><dt>Observaciones</dt><dd>{{ case.observations }}</dd></div></dl>
+<p class="muted">El plazo corresponde a una referencia simulada del prototipo.</p>
+</section>
+{% if staff %}
+<section class="panel"><h2>Riesgo administrativo</h2>
+{% if evaluation %}{{ badge(evaluation.result) }}{% if evaluation.probability is not none %}<strong class="probability">{{ '%.1f'|format(evaluation.probability * 100) }} %</strong>{% endif %}
+<p class="muted">Evaluado el {{ evaluation.created|localdate }}</p>
+<details><summary>Entradas de la evaluación</summary><dl class="facts">{% for name, val in evaluation.inputs.items() %}<div><dt>{{ name|replace('_', ' ')|capitalize }}</dt><dd>{{ val }}</dd></div>{% endfor %}</dl></details>
+{% else %}{{ badge('Pendiente') }}{% endif %}
+<p>Los umbrales de 35 % y 65 % son reglas de presentación. La estimación orienta la atención y el personal decide las resoluciones.</p>
+{% if open_case %}<form action="{{ action_url }}" method="post" class="inline-form">{{ csrf() }}<input type="hidden" name="action" value="complexity">
+<label class="field">Complejidad<select name="complejidad">{% for level in complexities %}<option{% if case.complexity == level %} selected{% endif %}>{{ level }}</option>{% endfor %}</select></label><button class="secondary">Guardar</button></form>{% endif %}
+</section>
+{% endif %}
+</div>
+{% if open_case and (staff or case.state == 'Observado') %}
+<section class="panel"><h2>{{ 'Atención del expediente' if staff else 'Subsanar observación' }}</h2>
+{% if staff and case.rejection %}<p class="flash error"><strong>Propuesta de rechazo:</strong> {{ case.rejection }}</p>{% endif %}
+{% if staff %}
+<form action="{{ action_url }}" method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="state">
+<label class="field">Cambiar estado<select name="estado" required data-requires-note="Observado,Resuelto,Rechazado"><option value="">Selecciona una acción</option>{% for state in transitions %}<option>{{ state }}</option>{% endfor %}
+{% if case.state != 'Registrado' %}<option value="Rechazado">{{ 'Proponer rechazo' if current_user.role == 'trabajador' else 'Confirmar rechazo' if case.rejection else 'Rechazar' }}</option>{% endif %}</select></label>
+<label class="field">Justificación<textarea name="observacion" maxlength="1000" rows="3" placeholder="Obligatoria para observaciones y decisiones finales"></textarea></label>
+<div><button>Registrar decisión</button></div></form>
+{% else %}
+<p>Adjunta los PDF corregidos en la sección de documentos y describe cómo atendiste la observación.</p>
+<form action="{{ action_url }}" method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="correct">
+<label class="field">Detalle de subsanación<textarea name="observacion" rows="3" maxlength="1000" required></textarea></label><div><button>Presentar subsanación</button></div></form>
+{% endif %}
+</section>{% endif %}
+<section class="panel"><div class="section-head"><h2>Requisitos y documentos</h2><small class="muted">PDF · hasta 10 MB</small></div>
+<div class="requirements">
+{% for item in requirements %}
+<details class="requirement"{% if item.state == 'Observado' %} open{% endif %}><summary><strong>Requisito {{ item.number }}</strong>{{ badge(item.state) }}</summary>
+{% if item.note %}<p class="preserve">{{ item.note }}</p>{% endif %}
+<ul class="rows">{% for doc in documents if doc.requirement == item.number %}<li class="document-row">
+<div><a href="{{ url_for('main.document', document_id=doc.id, ver=1) }}" target="_blank" rel="noopener">{{ doc.name }}</a><small>{{ doc.created|localdate }}</small>
+{% if doc.note %}<small class="preserve">{{ doc.note }}</small>{% endif %}</div>
+<div class="actions document-actions">{{ badge(doc.state) }}{{ pdf_link(url_for('main.document', document_id=doc.id), 'Descargar PDF') }}</div></li>
+{% if staff and open_case %}<li class="review-row"><form method="post" action="{{ action_url }}" class="inline-form">{{ csrf() }}
+<input type="hidden" name="action" value="review"><input type="hidden" name="requirement" value="{{ item.number }}"><input type="hidden" name="document" value="{{ doc.id }}">
+<label class="field">Estado del PDF<select name="estado" data-requires-note="Observado">{% for state in document_states %}<option{% if state == doc.state %} selected{% endif %}>{{ state }}</option>{% endfor %}</select></label>
+<label class="field">Observación<input name="observacion" maxlength="1000"></label><button class="secondary">Guardar revisión</button></form></li>{% endif %}
+{% else %}<li class="muted">Sin documentos.</li>{% endfor %}</ul>
+{% if open_case and not staff and item.state != 'Validado' %}
+<form method="post" action="{{ action_url }}" enctype="multipart/form-data" class="inline-form">{{ csrf() }}
+<input type="hidden" name="action" value="upload"><input type="hidden" name="requirement" value="{{ item.number }}">
+<label class="field">Adjuntar PDF<input name="file" type="file" accept=".pdf,application/pdf" required></label><button class="secondary">Adjuntar</button></form>
+{% elif open_case and staff %}
+<form method="post" action="{{ action_url }}" class="inline-form">{{ csrf() }}
+<input type="hidden" name="action" value="review"><input type="hidden" name="requirement" value="{{ item.number }}">
+<label class="field">Estado del requisito<select name="estado" data-requires-note="Observado">{% for state in document_states %}<option{% if state == item.state %} selected{% endif %}>{{ state }}</option>{% endfor %}</select></label>
+<label class="field">Observación<input name="observacion" maxlength="1000"></label><button class="secondary">Guardar requisito</button></form>
+{% endif %}
+</details>{% else %}<p class="muted">Este servicio no solicita documentos.</p>{% endfor %}</div></section>
+{% if not open_case and not staff %}
+<section class="panel"><h2>Valora la atención</h2>
+{% if rating %}<p><strong>{{ rating.score }} de 5</strong></p>{% if rating.comment %}<p>{{ rating.comment }}</p>{% endif %}
+{% else %}<form action="{{ action_url }}" method="post" class="stack">{{ csrf() }}<input type="hidden" name="action" value="rate">
+<label class="field">Valoración<select name="valoracion" required><option value="">Selecciona una valoración</option>{% for index in range(1, 6) %}<option value="{{ index }}">{{ index }} de 5</option>{% endfor %}</select></label>
+<label class="field">Comentario opcional<textarea name="comentario" maxlength="500" rows="3"></textarea></label><div><button>Enviar valoración</button></div></form>{% endif %}
+</section>{% endif %}
+{{ event_history(history, staff) }}
+{% endblock %}

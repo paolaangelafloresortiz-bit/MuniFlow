@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Nueva solicitud · MuniFlow{% endblock %}
+{% block content %}
+<a class="button quiet compact back" href="{{ url_for('cases.board') }}">← Expedientes</a>
+<div class="heading"><h1>Nueva solicitud</h1><p>Elige un servicio y describe tu trámite. Podrás adjuntar los requisitos después del registro.</p></div>
+<section class="panel narrow">
+<form method="post" class="stack">{{ csrf() }}
+<label class="field">Servicio<select name="service" required><option value="">Selecciona un servicio</option>
+{% for item in services %}<option value="{{ item.id }}"{% if request.form.get('service') == item.id|string %} selected{% endif %}>{{ item.name }} · {{ item.area.name }}</option>{% endfor %}</select></label>
+<label class="field">Asunto<input name="asunto" maxlength="150" value="{{ request.form.get('asunto', '') }}" required></label>
+<label class="field">Descripción<textarea name="descripcion" maxlength="2000" rows="5" required>{{ request.form.get('descripcion', '') }}</textarea></label>
+<div><button>Registrar solicitud</button></div></form>
+</section>
+{% endblock %}

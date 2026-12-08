@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from 'macros.html' import case_filters, case_table, pdf_link with context %}
+{% block title %}Reportes y estadísticas · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading"><h1>Reportes y estadísticas</h1><p>Los indicadores y las exportaciones reflejan los expedientes que cumplen los filtros.</p></div>
+<section class="panel filter-panel">{{ case_filters(areas, services, states, risks) }}</section>
+<div class="metrics"><div><span>Total</span><strong>{{ rows|length }}</strong></div><div><span>Abiertos</span><strong>{{ opened }}</strong></div><div><span>Cerrados</span><strong>{{ closed }}</strong></div><div><span>Vencidos</span><strong>{{ overdue }}</strong></div></div>
+<div class="detail-grid"><section class="panel"><h2>Distribución de riesgo</h2>
+<div class="meter-list">{% for label, count in distributions.items() %}<div><label for="risk-{{ loop.index }}">{{ label }}</label><meter id="risk-{{ loop.index }}" min="0" max="{{ [rows|length, 1]|max }}" value="{{ count }}">{{ count }}</meter><strong>{{ count }}</strong></div>{% endfor %}</div>
+</section><section class="panel"><h2>Satisfacción ciudadana</h2>
+{% if average is not none %}<p><strong class="probability">{{ '%.1f'|format(average) }} / 5</strong> · {{ scores|length }} valoraciones</p>
+<div class="meter-list">{% for score, count in rating_dist.items() %}<div><label for="score-{{ score }}">{{ score }} de 5</label><meter id="score-{{ score }}" min="0" max="{{ scores|length }}" value="{{ count }}">{{ count }}</meter><strong>{{ count }}</strong></div>{% endfor %}</div>
+{% else %}<p class="muted">No hay valoraciones para estos filtros.</p>{% endif %}</section></div>
+<section class="panel"><div class="section-head"><h2>Expedientes</h2><div class="actions">
+{% set filters = dict(q=request.args.get('q'), service=request.args.get('service'), area=request.args.get('area'), state=request.args.get('state'), risk=request.args.get('risk')) %}
+<a class="button quiet" href="{{ url_for('admin.export', fmt='csv', **filters) }}">Descargar CSV</a>
+{{ pdf_link(url_for('admin.export', fmt='pdf', **filters), 'Descargar reporte PDF', '') }}
+</div></div>{{ case_table(rows) }}</section>
+{% if scores %}<section class="panel"><h2>Valoraciones y comentarios</h2><ul class="rows">{% for rating, case in scores %}<li>
+<div><a href="{{ url_for('cases.detail', case_id=case.id) }}">{{ case.code }}</a><p>{{ rating.comment or 'Sin comentario' }}</p><small>{{ rating.created|localdate }}</small></div><strong>{{ rating.score }} / 5</strong>
+</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

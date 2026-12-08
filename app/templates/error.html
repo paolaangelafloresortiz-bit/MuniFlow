@@ -1,0 +1,3 @@
+{% extends 'base.html' %}
+{% block title %}{{ code }} · MuniFlow{% endblock %}
+{% block content %}<div class="heading"><p class="eyebrow">Código {{ code }}</p><h1>{{ message }}</h1><a class="button" href="{{ url_for('main.dashboard') }}">Volver al inicio</a></div>{% endblock %}

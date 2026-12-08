@@ -1,0 +1,10 @@
+MuniFlow | Municipalidad Provincial de Yau
+
+Confirma tu inicio de sesión
+
+Introduce este código en la pantalla de verificación de MuniFlow.
+
+{{ code }}
+
+Válido durante {{ validity }}. No compartas el código.
+Si no solicitaste este acceso, puedes ignorar el mensaje.

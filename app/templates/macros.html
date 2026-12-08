@@ -1,0 +1,46 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro field(input, hint=none) %}
+<label class="field" for="{{ input.id }}"><span>{{ input.label.text }}{% if input.flags.required %} <span aria-hidden="true">*</span>{% endif %}</span>
+{% if input.type == 'PasswordField' %}
+<span class="password-field">{{ input(autocomplete='current-password' if input.short_name == 'current' or request.endpoint == 'auth.sign_in' else 'new-password', aria_describedby=(input.id ~ '-hint') if hint else false) }}<button type="button" class="text-button password-toggle" aria-controls="{{ input.id }}" aria-pressed="false">Mostrar</button></span>
+{% elif input.short_name == 'dni' %}{{ input(inputmode='numeric', pattern='[0-9]{8}', maxlength=8, minlength=8) }}
+{% elif input.short_name == 'phone' %}{{ input(type='tel', inputmode='numeric', pattern='9[0-9]{8}', maxlength=9, autocomplete='tel') }}
+{% elif input.short_name == 'username' %}{{ input(autocomplete='username', pattern='[\\p{L}\\p{N}_.\\-]{4,30}') }}
+{% elif input.short_name in ('names', 'surnames') %}{{ input(pattern="[\\p{L}\\p{M} '’\\-]+", autocomplete='given-name' if input.short_name == 'names' else 'family-name') }}
+{% else %}{{ input(autocomplete='email' if input.short_name == 'email' else 'off', aria_describedby=(input.id ~ '-hint') if hint else false) }}{% endif %}
+{% if hint %}<small id="{{ input.id }}-hint" class="muted">{{ hint }}</small>{% endif %}
+{% for error in input.errors %}<small class="error-text">{{ error }}</small>{% endfor %}</label>
+{% endmacro %}
+{% macro pdf_link(url, label, classes='secondary compact') %}
+<a class="button {{ classes }}" href="{{ url }}"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>{{ label }}</a>
+{% endmacro %}
+{% macro badge(label) %}
+{% set tone = {'Resuelto':'green','Validado':'green','Bajo':'green','Publicada':'green','Analizado':'green',
+'En proceso':'green','Revisión finalizada':'green','Activo':'green','En revisión':'blue','Subsanada':'blue',
+'Observado':'rose','Observada':'rose','Alto':'rose','Rechazado':'rose','Moderado':'amber',
+'Análisis parcial':'amber','Revisión manual necesaria':'amber'} %}
+<span class="badge {{ tone.get(label, '') }}">{{ label }}</span>
+{% endmacro %}
+{% macro history(items, staff=false) %}
+<section class="panel"><h2>Historial</h2>
+<ul class="timeline">{% for event in items %}<li><strong>{{ event.action }}</strong>
+<small>{{ event.created|localdate }}{% if staff and event.actor %} · {{ event.actor.full_name }}{% endif %}</small>
+{% if event.note %}<p class="preserve">{{ event.note }}</p>{% endif %}</li>{% else %}<li class="muted">Sin operaciones registradas.</li>{% endfor %}</ul></section>
+{% endmacro %}
+{% macro case_filters(areas, services, states, risks, listed=false) %}
+<form class="filters" method="get">
+  {% if listed %}<input type="hidden" name="view" value="lista">{% endif %}
+  <label class="field"><span>Buscar</span><input name="q" type="search" value="{{ request.args.get('q', '') }}" placeholder="Código o asunto" maxlength="150"></label>
+  <label class="field"><span>Servicio</span><select name="service"><option value="">Todos</option>{% for item in services %}<option value="{{ item.id }}"{% if request.args.get('service') == item.id|string %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Área</span><select name="area"><option value="">Todas</option>{% for item in areas %}<option value="{{ item.id }}"{% if request.args.get('area') == item.id|string %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Estado</span><select name="state"><option value="">Todos</option>{% for item in states %}<option{% if request.args.get('state') == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+  {% if current_user.role != 'ciudadano' %}<label class="field"><span>Riesgo</span><select name="risk"><option value="">Todos</option>{% for item in risks %}<option{% if request.args.get('risk') == item %} selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>{% endif %}
+  <button>Filtrar</button>
+</form>
+{% endmacro %}
+{% macro case_table(rows) %}
+<div class="table-wrap"><table><thead><tr><th>Código y asunto</th><th>Servicio / área</th><th>Registro</th><th>Estado</th>{% if current_user.role != 'ciudadano' %}<th>Riesgo</th>{% endif %}</tr></thead><tbody>
+{% for row in rows %}<tr><td><a href="{{ url_for('cases.detail', case_id=row.id) }}"><strong>{{ row.code }}</strong></a><br>{{ row.subject }}</td><td>{{ row.service.name }}<small>{{ row.area.name }}</small></td><td>{{ row.created|localdate('%d/%m/%Y') }}</td><td>{{ badge(row.state) }}</td>{% if current_user.role != 'ciudadano' %}<td>{{ badge(row.risk) }}</td>{% endif %}</tr>
+{% else %}<tr><td colspan="{{ 4 if current_user.role == 'ciudadano' else 5 }}" class="muted">No hay expedientes con estos filtros.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}

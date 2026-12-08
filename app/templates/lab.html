@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge, csrf with context %}
+{% block title %}Laboratorio de modelos · MuniFlow{% endblock %}
+
+{% macro model_metrics(group) %}
+{% set labels = {'registros':'Registros', 'entrenamiento':'Entrenamiento', 'evaluacion':'Evaluación', 'accuracy':'Exactitud', 'precision_macro':'Precisión macro', 'recall_macro':'Sensibilidad macro', 'f1_macro':'F1 macro', 'roc_auc':'Área bajo ROC', 'accuracy_referencia':'Exactitud de referencia', 'tiempo_entrenamiento_segundos':'Entrenamiento (s)'} %}
+<aside class="panel lab-metrics">
+  <h3>Métricas de evaluación</h3>
+  <p class="muted">{{ group.algoritmo }}</p>
+  <dl>
+    {% for key, score in group.items() if key != 'algoritmo' %}
+    <div><dt>{{ labels.get(key, key) }}</dt><dd>{{ '%.4f'|format(score) if score is float else score }}</dd></div>
+    {% endfor %}
+  </dl>
+</aside>
+{% endmacro %}
+
+{% macro chart_image(filename, caption) %}
+<figure class="panel chart lab-chart">
+  <img src="{{ url_for('admin.chart', name=filename) }}" loading="lazy" alt="{{ caption }}">
+  <figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% block content %}
+<header class="lab-overview">
+  <div>
+    <p class="eyebrow">Validación académica</p>
+    <h1>Laboratorio de modelos</h1>
+    <p>Explora qué predice cada modelo, simula casos de prueba y consulta los resultados de su evaluación.</p>
+    <p class="muted">Los modelos se entrenaron con datos sintéticos. Se requiere validación adicional para uso institucional.</p>
+  </div>
+  <nav aria-label="Modelos del laboratorio" class="actions">
+    <a class="button quiet" href="#riesgo">Riesgo administrativo</a>
+    <a class="button quiet" href="#curriculo">Clasificación curricular</a>
+  </nav>
+</header>
+
+<section class="lab-model" id="riesgo" aria-labelledby="riesgo-title">
+  <header class="lab-model-heading">
+    <h2 id="riesgo-title">Riesgo administrativo</h2>
+    <p>La regresión logística estima la probabilidad de atraso de un expediente a partir de datos del trámite y de la carga del área. Los niveles bajo, moderado y alto usan umbrales de presentación de 35 % y 65 %.</p>
+  </header>
+  <div class="lab-grid">
+    <section class="panel lab-simulator">
+      <h3>Simular un expediente</h3>
+      <form class="stack" method="post" action="#riesgo">{{ csrf() }}<input type="hidden" name="action" value="risk">
+        <div class="form-grid">
+          {% for name, choices in [('servicio', services), ('departamento', areas), ('complejidad', complexities)] %}
+          <label class="field">{{ name|capitalize }}<select name="{{ name }}">{% for option in choices %}<option{% if values[name] == option %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
+          {% endfor %}
+          {% for name in variables[3:] %}
+          <label class="field">{{ name|replace('_', ' ')|capitalize }}<input type="number" name="{{ name }}" value="{{ values[name] }}" min="{{ 1 if name == 'plazo' else 0 }}" max="10000" required></label>
+          {% endfor %}
+        </div>
+        <div><button>Estimar riesgo</button></div>
+      </form>
+      {% if result_risk %}
+      <div class="lab-result" role="status">{{ badge(result_risk[1]) }} <strong>{{ '%.1f'|format(result_risk[0]*100) }} %</strong> de probabilidad estimada de atraso</div>
+      {% endif %}
+    </section>
+    {{ model_metrics(metrics[0]) }}
+  </div>
+  <div class="lab-charts">
+    {{ chart_image(charts[0], 'Distribución del riesgo administrativo') }}
+    {{ chart_image(charts[1], 'Matriz de confusión de riesgo') }}
+    {{ chart_image(charts[2], 'Curva ROC del modelo de riesgo') }}
+  </div>
+</section>
+
+<section class="lab-model lab-model--cv" id="curriculo" aria-labelledby="curriculo-title">
+  <header class="lab-model-heading">
+    <h2 id="curriculo-title">Clasificación curricular</h2>
+    <p>TF-IDF representa las palabras de cada fragmento y Naive Bayes estima su categoría temática. El resultado ayuda al personal a localizar información en el currículo. La comprobación de requisitos se realiza de forma manual.</p>
+  </header>
+  <div class="lab-grid">
+    <section class="panel lab-simulator">
+      <h3>Simular fragmentos de un currículo</h3>
+      <form class="stack" method="post" action="#curriculo">{{ csrf() }}<input type="hidden" name="action" value="cv">
+        <label class="field">Texto ficticio <small class="muted">Escribe un fragmento por línea.</small><textarea id="cv-sample" name="fragmento" maxlength="4000" required rows="5">{{ sample }}</textarea></label>
+        <div><button>Clasificar texto</button></div>
+      </form>
+      {% if result_cv %}
+      <div class="lab-result" role="status">
+        <h4>Fragmentos clasificados</h4>
+        <ul class="rows">{% for fragment in result_cv %}<li><div>{{ fragment.text }}<small>{{ fragment.category }} · {{ '%.1f'|format(fragment.probability*100) }} %</small></div>{% if fragment.low %}{{ badge('Baja confianza') }}{% endif %}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      <details class="lab-examples">
+        <summary>Ejemplos por categoría</summary>
+        <ul class="rows">{% for label, example in samples %}<li><div><strong>{{ label }}</strong><small>{{ example }}</small></div><button class="quiet compact use-sample" type="button" data-sample="{{ example }}">Usar ejemplo</button></li>{% endfor %}</ul>
+      </details>
+    </section>
+    <div>
+      {{ model_metrics(metrics[1]) }}
+      {{ chart_image(charts[3], 'Matriz de confusión curricular') }}
+    </div>
+  </div>
+</section>
+{% endblock %}

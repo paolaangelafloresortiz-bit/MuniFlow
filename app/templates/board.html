@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from 'macros.html' import badge, case_filters, case_table with context %}
+{% block title %}Expedientes · MuniFlow{% endblock %}
+{% block content %}
+<header class="heading section-head"><div><h1>Expedientes</h1><p>Consulta y da seguimiento a los trámites municipales.</p></div>{% if current_user.role == 'ciudadano' %}<a class="button" href="{{ url_for('cases.create') }}">Nueva solicitud</a>{% endif %}</header>
+<section class="panel filter-panel" aria-label="Filtros de expedientes">{{ case_filters(areas, services, states, risks, listed) }}</section>
+<div class="section-head view-head">
+  <div class="segmented"><a href="{{ url_for('cases.board', q=request.args.get('q'), service=request.args.get('service'), area=request.args.get('area'), state=request.args.get('state'), risk=request.args.get('risk')) }}"{% if not listed %} aria-current="page"{% endif %}>Tablero</a><a href="{{ url_for('cases.board', view='lista', q=request.args.get('q'), service=request.args.get('service'), area=request.args.get('area'), state=request.args.get('state'), risk=request.args.get('risk')) }}"{% if listed %} aria-current="page"{% endif %}>Lista</a></div>
+  <span class="muted">{{ cases|length }} {{ 'expediente' if cases|length == 1 else 'expedientes' }}</span>
+</div>
+{% if listed %}<section class="panel">{{ case_table(cases) }}</section>
+{% else %}<div class="kanban" aria-label="Tablero por estado" tabindex="0">
+{% for state in states if not request.args.get('state') or request.args.get('state') not in states or request.args.get('state') == state %}
+{% set group = cases|selectattr('state', 'equalto', state)|list %}
+<section class="lane"><header>{{ badge(state) }}<span>{{ group|length }}</span></header>
+{% for row in group %}
+<article class="ticket"><div class="ticket-meta"><span>{{ row.code }}</span><time>{{ row.created|localdate('%d/%m/%Y') }}</time></div>
+<h2><a href="{{ url_for('cases.detail', case_id=row.id) }}">{{ row.subject }}</a></h2>
+<div>{{ row.service.name }}</div><small>{{ row.area.name }}</small>
+<p class="risk-label">{{ badge(row.state) }}</p>
+{% if current_user.role != 'ciudadano' %}<p class="risk-label">Riesgo {{ badge(row.risk) }}</p>{% endif %}
+</article>
+{% else %}<p class="empty">Sin expedientes</p>{% endfor %}
+</section>{% endfor %}
+</div>{% endif %}
+{% endblock %}

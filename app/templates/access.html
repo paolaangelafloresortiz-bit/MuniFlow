@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import field, csrf with context %}
+{% block title %}{{ heading }} · MuniFlow{% endblock %}
+{% block shell %}
+<header class="access-masthead">
+  <div>
+    <a class="brand" href="{{ url_for('auth.sign_in') }}">
+      <img src="{{ url_for('static', filename='logo.svg') }}" width="42" height="42" alt="">MuniFlow
+    </a>
+    <span>Municipalidad Provincial de Yau</span>
+  </div>
+</header>
+<main id="contenido" class="access access--{{ mode }}">
+  {% if mode == 'register' %}
+  <div class="register-shell">
+    <header class="register-heading">
+      <a class="button quiet compact" href="{{ url_for('auth.sign_in') }}">← Volver al acceso</a>
+      <h1>Crea tu cuenta ciudadana</h1>
+      <p>Con tu cuenta podrás presentar solicitudes y consultar el avance de tus trámites.</p>
+    </header>
+    {% include 'flashes.html' %}
+    <form method="post" class="register-form">
+      {{ form.hidden_tag() }}
+      <fieldset>
+        <legend>Datos personales</legend>
+        <div class="register-fields">
+          {{ field(form.names) }}
+          {{ field(form.surnames) }}
+          {{ field(form.dni) }}
+          {{ field(form.phone) }}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Datos de acceso</legend>
+        <div class="register-fields">
+          {{ field(form.username) }}
+          {{ field(form.email, 'Usa un correo al que tengas acceso para recibir el código de verificación.') }}
+          {{ field(form.password, 'Entre 12 y 128 caracteres.') }}
+        </div>
+      </fieldset>
+      <div class="register-actions">
+        <p><span aria-hidden="true">*</span> Campos obligatorios</p>
+        <button>Crear cuenta</button>
+      </div>
+    </form>
+  </div>
+  {% else %}
+  <section class="access-card">
+    {% include 'flashes.html' %}
+    <header class="access-card-heading">
+      <div class="access-symbol" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          {% if mode == 'otp' %}<path d="M12 3 5 6v5c0 4 2.7 7.3 7 10 4.3-2.7 7-6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>
+          {% else %}<path d="M4 20h16M6 17h12M5 8l7-4 7 4M7 10v5m5-5v5m5-5v5"/>{% endif %}
+        </svg>
+      </div>
+      <h1>{{ heading }}</h1>
+      {% if mode == 'otp' %}
+      <p>Introduce el código de seis dígitos enviado a tu correo. Es válido durante {{ validity }}.</p>
+      {% else %}
+      <p>Accede a tu espacio para gestionar trámites y convocatorias municipales.</p>
+      {% endif %}
+    </header>
+    {% if mode == 'otp' %}
+    <form method="post" class="stack">{{ csrf() }}
+      <input type="hidden" name="action" value="verify">
+      <label class="field">Código de verificación<input class="otp-input" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus></label>
+      <button{% if locked %} disabled{% endif %}>Verificar código</button>
+    </form>
+    <div class="access-card-footer">
+      {% if can_resend %}<form method="post">{{ csrf() }}<input type="hidden" name="action" value="resend">
+        <button type="submit" class="secondary compact" data-resend="{{ wait }}">Reenviar código</button>
+      </form>{% endif %}
+      <a class="button quiet compact" href="{{ url_for('auth.sign_in') }}">Volver al acceso</a>
+    </div>
+    {% else %}
+    <form method="post" class="stack">{{ form.hidden_tag() }}
+      {{ field(form.email) }}
+      {{ field(form.password) }}
+      <button>Ingresar</button>
+    </form>
+    <div class="access-card-footer">
+      <p>¿Primera vez en MuniFlow?</p>
+      <a class="button secondary" href="{{ url_for('auth.register') }}">Crear cuenta ciudadana</a>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

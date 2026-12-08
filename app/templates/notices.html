@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% from 'macros.html' import csrf with context %}
+{% block title %}Notificaciones · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading"><h1>Notificaciones</h1></div>
+<ul class="panel rows">{% for item in notices %}<li>
+<div>{% if item.case_id %}<a href="{{ url_for('cases.detail', case_id=item.case_id) }}">{{ item.message }}</a>{% elif item.application_id %}<a href="{{ url_for('hiring.application', application_id=item.application_id) }}">{{ item.message }}</a>{% else %}{{ item.message }}{% endif %}<small>{{ item.created|localdate }}</small></div>
+{% if item.read %}<small>Leída</small>{% else %}<form method="post" action="{{ url_for('main.read', notice_id=item.id) }}">{{ csrf() }}<button class="button secondary">Marcar como leída</button></form>{% endif %}
+</li>{% else %}<li class="muted">No tienes notificaciones.</li>{% endfor %}</ul>
+{% endblock %}

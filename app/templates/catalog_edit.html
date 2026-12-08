@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% from 'macros.html' import field, csrf with context %}
+{% set heading = {'usuarios':'usuario', 'areas':'área', 'servicios':'servicio'}[section] %}
+{% block title %}{{ heading|capitalize }} · MuniFlow{% endblock %}
+{% block content %}
+<a class="button quiet compact back" href="{{ url_for('admin.catalog', section=section) }}">← Volver al catálogo</a>
+<div class="heading"><h1>{{ 'Editar' if record else 'Crear' }} {{ heading }}</h1></div>
+<section class="panel narrow"><form class="stack" method="post">
+{% if form %}
+{{ form.hidden_tag() }}
+<div class="form-grid">{{ field(form.names) }}{{ field(form.surnames) }}{{ field(form.dni) }}{{ field(form.phone) }}{{ field(form.email) }}{{ field(form.username) }}</div>
+<label class="field">Rol<select name="role" required data-role-select>{% for role in roles %}<option value="{{ role }}"{% if request.form.get('role', record.role if record else 'ciudadano') == role %} selected{% endif %}>{{ role|capitalize }}</option>{% endfor %}</select></label>
+<label class="field" data-worker-area>Área del trabajador<select name="area"><option value="">Selecciona un área</option>{% for item in areas %}<option value="{{ item.id }}"{% if request.form.get('area', record.area_id|string if record else '') == item.id|string %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+<label class="field">{{ 'Nueva contraseña (opcional)' if record else 'Contraseña' }}<span class="password-field"><input id="admin-password" name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password"{% if not record %} required{% endif %}><button type="button" class="text-button password-toggle" aria-controls="admin-password" aria-pressed="false">Mostrar</button></span></label>
+{% else %}
+{{ csrf() }}<label class="field">Nombre<input name="nombre" minlength="1" maxlength="{{ 120 if section == 'areas' else 150 }}" required value="{{ request.form.get('nombre', record.name if record else '') }}"></label>
+{% if section == 'servicios' %}
+<label class="field">Área responsable<select name="area" required><option value="">Selecciona un área</option>{% for item in areas %}<option value="{{ item.id }}"{% if request.form.get('area', record.area_id|string if record else '') == item.id|string %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+<label class="field">Plazo de referencia en días<input name="plazo" type="number" min="1" max="365" required value="{{ request.form.get('plazo', record.days if record else '') }}"></label>
+<label class="field">Cantidad de requisitos<input name="requisitos" type="number" min="0" max="30" required value="{{ request.form.get('requisitos', record.requirements if record else '') }}"></label>
+{% endif %}{% endif %}
+<div><button>Guardar {{ heading }}</button></div></form></section>
+{% endblock %}

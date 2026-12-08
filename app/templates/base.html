@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}MuniFlow{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body{% if session_deadline %} data-deadline="{{ session_deadline }}" data-warning="{{ session_warning }}" data-activity="{{ url_for('auth.activity') }}" data-count="{{ url_for('main.notice_count') }}" data-login="{{ url_for('auth.sign_in') }}"{% endif %}>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+{% if current_user.is_authenticated %}
+<header class="topbar">
+  <div class="nav-wrap">
+    <a class="brand" href="{{ url_for('main.dashboard') }}"><img src="{{ url_for('static', filename='logo.svg') }}" width="40" height="40" alt=""><span>MuniFlow</span></a>
+    <button class="button secondary menu-toggle" type="button" aria-controls="nav-main" aria-expanded="false">Menú</button>
+    <nav id="nav-main" aria-label="Principal">
+      <a href="{{ url_for('main.dashboard') }}"{% if request.endpoint == 'main.dashboard' %} aria-current="page"{% endif %}>Inicio</a>
+      <a href="{{ url_for('cases.board') }}"{% if request.blueprint == 'cases' %} aria-current="page"{% endif %}>Expedientes</a>
+      <a href="{{ url_for('hiring.index') }}"{% if request.blueprint == 'hiring' %} aria-current="page"{% endif %}>Convocatorias</a>
+      {% if current_user.role == 'administrador' %}
+      <details class="top-menu"><summary{% if request.blueprint == 'admin' %} class="selected"{% endif %}>Administración</summary>
+        <div><a href="{{ url_for('admin.catalog', section='usuarios') }}">Usuarios</a><a href="{{ url_for('admin.catalog', section='areas') }}">Áreas</a>
+        <a href="{{ url_for('admin.catalog', section='servicios') }}">Servicios</a><a href="{{ url_for('admin.reports') }}">Reportes y estadísticas</a>
+        <a href="{{ url_for('admin.laboratory') }}">Laboratorio de modelos</a><a href="{{ url_for('admin.audit') }}">Auditoría</a></div>
+      </details>
+      {% endif %}
+    </nav>
+    <div class="user-nav">
+      <a class="bell" href="{{ url_for('main.notices') }}" aria-label="Notificaciones" title="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notice-count" hidden></span></a>
+      <details class="top-menu profile-menu"><summary title="Cuenta" aria-label="Cuenta">
+        {% if current_user.photo %}<img src="{{ url_for('auth.photo') }}" alt="">{% else %}<span class="avatar">{{ current_user.names[:1] }}{{ current_user.surnames[:1] }}</span>{% endif %}
+      </summary><div><strong>{{ current_user.full_name }}</strong><span class="muted">{{ current_user.role|capitalize }}</span>
+      <a href="{{ url_for('auth.profile') }}">Mi perfil</a>
+      <form action="{{ url_for('auth.sign_out') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button">Cerrar sesión</button></form>
+      </div></details>
+    </div>
+  </div>
+</header>
+<span id="session-status" class="session-status" role="status" hidden></span>
+{% endif %}
+{% block shell %}
+<main class="container" id="contenido">
+{% include 'flashes.html' %}
+{% block content %}{% endblock %}
+</main>
+{% endblock %}
+<footer class="site-footer"><span>MuniFlow · Gestión municipal inteligente</span><a href="{{ url_for('main.about') }}">Información del proyecto</a></footer>
+</body>
+</html>

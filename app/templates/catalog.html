@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from 'macros.html' import badge, csrf with context %}
+{% block title %}{{ section|capitalize }} · MuniFlow{% endblock %}
+{% block content %}
+<div class="heading section-head"><div><p class="eyebrow">Administración</p><h1>{{ 'Áreas municipales' if section == 'areas' else 'Catálogo de servicios' if section == 'servicios' else 'Usuarios' }}</h1></div>
+<a class="button" href="{{ url_for('admin.edit', section=section) }}">{{ 'Nueva área' if section == 'areas' else 'Nuevo servicio' if section == 'servicios' else 'Nuevo usuario' }}</a></div>
+<section class="panel">
+<form method="get" class="inline-form"><label class="field">Buscar<input type="search" name="q" value="{{ request.args.get('q', '') }}" maxlength="150"></label><button>Buscar</button></form>
+<div class="table-wrap"><table><thead><tr><th>Nombre</th>{% if section == 'usuarios' %}<th>Rol / área</th><th>Correo</th>{% elif section == 'servicios' %}<th>Área</th><th>Plazo de referencia</th><th>Requisitos</th>{% endif %}
+<th>Estado</th><th>Acciones</th></tr></thead><tbody>{% for item in rows %}<tr>
+<td><a href="{{ url_for('admin.edit', section=section, record_id=item.id) }}">{{ item.full_name if section == 'usuarios' else item.name }}</a></td>
+{% if section == 'usuarios' %}<td>{{ item.role|capitalize }}{% if item.area %}<small>{{ item.area.name }}</small>{% endif %}</td><td>{{ item.email }}</td>{% elif section == 'servicios' %}<td>{{ item.area.name }}</td><td>{{ item.days }} días</td><td>{{ item.requirements }}</td>{% endif %}
+<td>{{ badge('Activo' if item.active else 'Inactivo') }}</td>
+<td><div class="actions"><a class="button secondary compact" href="{{ url_for('admin.edit', section=section, record_id=item.id) }}">Editar</a>
+{% if section != 'usuarios' or item.id != current_user.id %}<form method="post" action="{{ url_for('admin.toggle', section=section, record_id=item.id) }}">{{ csrf() }}<button class="quiet compact">{{ 'Desactivar' if item.active else 'Activar' }}</button></form>{% endif %}</div></td></tr>
+{% else %}<tr><td class="muted">No hay resultados.</td></tr>{% endfor %}</tbody></table></div>
+{% if section == 'servicios' %}<p class="muted">Los plazos son referencias simuladas del prototipo.</p>{% endif %}
+</section>
+{% endblock %}
