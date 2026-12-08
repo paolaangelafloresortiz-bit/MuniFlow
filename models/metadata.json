@@ -1,0 +1,46 @@
+{
+  "proyecto": "MuniFlow",
+  "datos_sinteticos": true,
+  "versiones": {
+    "python_entrenamiento": "3.13.18",
+    "scikit_learn": "1.6.1",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3",
+    "scipy": "1.16.3",
+    "joblib": "1.6.0"
+  },
+  "modelo_riesgo": {
+    "archivo": "riesgo_administrativo.joblib",
+    "variables": [
+      "servicio",
+      "departamento",
+      "complejidad",
+      "plazo",
+      "requisitos",
+      "dias_activos",
+      "documentos_recibidos",
+      "expedientes_pendientes",
+      "observaciones"
+    ],
+    "clases": [
+      0,
+      1
+    ],
+    "significado": {
+      "0": "En plazo",
+      "1": "Riesgo de retraso"
+    }
+  },
+  "modelo_curriculos": {
+    "archivo": "analisis_curricular.joblib",
+    "categorias": [
+      "Cursos y certificaciones",
+      "Experiencia laboral",
+      "Formación académica",
+      "Habilidades técnicas",
+      "Otra información"
+    ],
+    "finalidad": "Organizacion documental",
+    "decision_humana_obligatoria": true
+  }
+}

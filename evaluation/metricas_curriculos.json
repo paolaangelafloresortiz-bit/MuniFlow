@@ -1,0 +1,12 @@
+{
+  "algoritmo": "TF-IDF + Multinomial Naive Bayes",
+  "registros": 291,
+  "entrenamiento": 164,
+  "evaluacion": 127,
+  "accuracy": 0.937007874015748,
+  "precision_macro": 0.7435035349567949,
+  "recall_macro": 0.74,
+  "f1_macro": 0.7371406371406372,
+  "accuracy_referencia": 0.15748031496062992,
+  "tiempo_entrenamiento_segundos": 0.07132397899999887
+}

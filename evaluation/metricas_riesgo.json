@@ -1,0 +1,13 @@
+{
+  "algoritmo": "Logistic Regression",
+  "registros": 4200,
+  "entrenamiento": 3150,
+  "evaluacion": 1050,
+  "accuracy": 0.8485714285714285,
+  "precision_macro": 0.833903133903134,
+  "recall_macro": 0.7994621435050528,
+  "f1_macro": 0.813182103528111,
+  "roc_auc": 0.9166258554388236,
+  "accuracy_referencia": 0.6923809523809524,
+  "tiempo_entrenamiento_segundos": 0.14868069699991793
+}
