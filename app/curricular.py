@@ -11,7 +11,8 @@ MAX_FRAGMENTS = 120
 LOW_SHARE = 0.65
 
 SECTION_TERMS = {
-    'Perfil y contacto': ('perfil profesional', 'perfil personal', 'objetivo profesional', 'datos de contacto', 'contacto'),
+    'Perfil y contacto': ('perfil profesional', 'perfil personal', 'perfil', 'objetivo profesional',
+                          'datos de contacto', 'contacto'),
     'Formación': ('formacion academica', 'formacion', 'educacion', 'estudios superiores', 'estudios'),
     'Experiencia': ('experiencia profesional', 'experiencia laboral', 'experiencia', 'practicas preprofesionales'),
     'Habilidades': ('habilidades tecnicas', 'habilidades', 'competencias tecnicas', 'competencias'),
@@ -117,7 +118,7 @@ def review_document(extracted, classified, categories):
 
     letters = sum(char.isalpha() for char in text)
     show_warning = True
-    if not letters:
+    if not text.strip():
         state = 'Sin texto extraíble'
     elif letters < MIN_DOCUMENT_LETTERS or len(extracted.fragments) < 3:
         state = 'Texto insuficiente'

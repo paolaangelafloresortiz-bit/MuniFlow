@@ -3,13 +3,15 @@ import io
 from datetime import datetime, timedelta
 
 import pytest
+from PIL import Image, ImageDraw
 from pypdf import PdfReader
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from sqlalchemy import func, select
 
 from app import LIMA, ml
 from app.curricular import extract_curriculum, review_document
-from app.documents import MANUAL
+from app.documents import MANUAL, storage_path
 from app.models import (Application, Area, Audit, Case, CaseRequirement, Document, Notice, Rating,
                         RiskAssessment, Service, User, Vacancy, db, now)
 from app.workflows import check_deadlines
@@ -55,6 +57,17 @@ def written_pdf(*lines):
     pdf.save()
     output.seek(0)
     return output, 'ejemplo.pdf'
+
+
+def image_only_pdf():
+    image = Image.new('RGB', (300, 120), 'white')
+    ImageDraw.Draw(image).text((20, 20), 'Currículo escaneado de ejemplo', fill='black')
+    output = io.BytesIO()
+    pdf = canvas.Canvas(output)
+    pdf.drawImage(ImageReader(image), 50, 650)
+    pdf.save()
+    output.seek(0)
+    return output, 'escaneado.pdf'
 
 
 def test_case_scope_and_staff_risk_visibility(app, clients):
@@ -293,9 +306,13 @@ def test_cv_is_analyzed_only_staff_sees_fragments_and_checks_are_manual(app, cli
         assert application.checks == {'0': 'Verificado', '1': 'No acreditado'}
 
 
-@pytest.mark.parametrize('encrypted', [False, True])
-def test_cv_without_extractable_text_requires_manual_review(app, clients, encrypted):
-    _, path, identifier = present(app, clients, lambda: blank_pdf(encrypted))
+@pytest.mark.parametrize('make_pdf', [
+    pytest.param(blank_pdf, id='sin-contenido'),
+    pytest.param(lambda: blank_pdf(encrypted=True), id='cifrado'),
+    pytest.param(image_only_pdf, id='solo-imagen'),
+])
+def test_cv_without_extractable_text_requires_manual_review(app, clients, make_pdf):
+    _, path, identifier = present(app, clients, make_pdf)
     reviewed = clients['admin'].get(path).get_data(as_text=True)
     assert MANUAL in reviewed and 'Sin texto extraíble' in reviewed
     assert CURRICULAR_WARNING in reviewed
@@ -323,8 +340,6 @@ def test_academic_document_keeps_classifications_and_warns_at_any_confidence(app
     assert 'Pertinencia no concluyente' in reviewed and CURRICULAR_WARNING in reviewed
     assert 'Se tomaron muestras' in reviewed and 'Fragmentos por categoría' in reviewed
     with app.app_context():
-        from app.documents import storage_path
-
         doc = db.session.scalar(select(Document).where(Document.application_id == identifier))
         extracted = extract_curriculum(storage_path(doc.key))
         high_confidence = [dict(item, low=False, probability=0.97) for item in doc.fragments]

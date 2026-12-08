@@ -31,8 +31,10 @@
     <div><dt>Fragmentos con señales curriculares</dt><dd>{{ review.recognizable if review.recognizable is not none else '—' }}</dd></div>
   </dl>
   {% if review.characters is not none %}
-  <p class="curricular-signals"><strong>Encabezados curriculares:</strong> {{ review.sections|join(', ') if review.sections else 'Sin coincidencias' }}.
-  <strong>Encabezados de informes académicos:</strong> {{ review.academic_count }}.</p>
+  <p class="curricular-signals">
+    {% if review.sections %}<strong>Encabezados curriculares</strong> · {{ review.sections|join(', ') }}.{% else %}No se identificaron encabezados curriculares.{% endif %}
+    <strong>{{ review.academic_count }}</strong> {{ 'encabezado de informe académico' if review.academic_count == 1 else 'encabezados de informes académicos' }}.
+  </p>
   {% endif %}
   {% if review.partial %}<p class="muted">Los indicadores corresponden al tramo extraído del PDF.</p>{% endif %}
   <h4>Fragmentos por categoría</h4>
